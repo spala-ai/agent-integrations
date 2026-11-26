@@ -8,10 +8,11 @@ checks access rules, and only then is it published.
 
 ## What the plugin contains
 
-- **Nine skills** that teach Claude how to work with Spala: planning the
+- **Ten skills** that teach Claude how to work with Spala: planning the
   business scope, designing the architecture and data models, building
   endpoints and workflows, writing Step Script, setting up auth and tenant
-  isolation, and auditing security before release.
+  isolation, reviewing a change before it is published, and auditing security
+  before release.
 - **One remote MCP server**, `https://mcp.spala.ai/mcp`, operated by Spala.
   It signs you in, finds or creates your Spala project, and hands Claude over
   to that project.

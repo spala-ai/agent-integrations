@@ -1,7 +1,7 @@
 ---
 name: spala-backend
-version: 1.4.18
-description: "Route customer app backend work through the connected Spala project MCP. Use when a user wants Spala to build, change, secure, audit, or release a customer app backend."
+version: 1.4.27
+description: "Route customer app backend work through the connected Spala project MCP. Use when a user wants Spala to build, change, secure, audit, release, or customize the application MCP of a customer app backend."
 ---
 
 # Spala Backend
@@ -52,17 +52,25 @@ for an app.
 
 The default/full MCP profile retains `mcp_get_onboarding`, `mcp_get_tool_map`,
 `mcp_list_skills`, and `mcp_get_skill` for compatibility and deeper discovery.
-An opt-in `profile=guided` connection advertises only the normal deterministic
-build, publish, validation, test, and runtime-data loop; it keeps
-`spala_start` and `mcp_get_skill`, but intentionally omits advanced addon,
-hosted-AI, frontend, raw builder CRUD, and deployment tools. Switch to the same
-MCP URL without `profile=guided` only when the task actually needs one of those
+An opt-in `profile=guided` connection advertises the deterministic build,
+publish, validation, test, runtime-data loop, plus reusable-addon discovery,
+installation, and reviewed existing-table adaptation. It keeps `spala_start`
+and `mcp_get_skill`, but omits addon upgrades/removal, hosted-AI, frontend, raw
+builder CRUD, and deployment tools. Switch to the same MCP URL without
+`profile=guided` only when the task actually needs one of those omitted
 surfaces.
 
 ## Safety Boundary
 
+Before applying a generated or changed candidate, load the focused
+`spala-change-review` skill and review the actual candidate. Its capability
+cards are advisory; they preserve intent and expose evidence gaps.
+
 - Use the mandatory inspections returned for the selected phase as the live
   project evidence.
+- For long provider calls, HTTP envelopes or streaming endpoints, inspect
+  `project_get_runtime_limits` when advertised. Treat missing serving capability
+  data as unknown; a skill update does not establish runtime deployment.
 - For supported endpoint operations, preview the typed operation plan, retain
   its `reviewReceipt`, and apply the same plan with that receipt. For other
   resource changes, preview and apply the same Step Script with
@@ -76,3 +84,51 @@ surfaces.
   explicit.
 - Do not replace Spala-managed backend resources with another backend unless
   the user explicitly opts out of Spala.
+
+## Which tool for which job
+
+| Job | Tool |
+| --- | --- |
+| Try logic before saving it | `project_run_unsaved` (one ENDPOINT or FLOW block; runs for real against the active database, saves nothing) |
+| Change a few steps of a saved resource | `builder_get_logic_steps`, then `builder_patch_logic_steps` |
+| Create or rewrite resources | `builder_preview_step_script`, then `builder_apply_step_script` |
+| Test a saved endpoint with assertions | `project_run_endpoint.cases` |
+| Call the live API as a client would | `api_call` |
+| Find why a live call returned 500 | `project_graph_recent_failures`, or rerun with `project_run_endpoint` |
+
+Failed builder runs return a `failure` field: the error, the failing step
+(`failedStep.stepId`, `stepType`, its error) and the last log lines. Public API
+responses keep the generic message on purpose.
+
+Save and publish both change a resource's etag. Use the `currentEtags`
+returned by `builder_apply_step_script` and `project_publish` (or `newEtag`
+from a patch) for the next patch; an etag read earlier is stale.
+
+### Expression time limit
+
+Each expression evaluation has a wall-clock budget, 50 ms by default
+(`project_get_runtime_limits` → `expressions.timeoutMs`; projects cannot raise
+it). A slow expression fails its step with "timed out after Nms". Try/Catch
+catches that error. Keep expressions small: put loops over large arrays, heavy
+parsing or sorting in a Custom Code step, or do the work in SQL.
+
+## Let agents use the application
+
+When the user asks to expose their app to agents or customize its MCP, inspect
+`project_get_app_mcp` when advertised. This is the application's MCP, separate
+from the Builder MCP you are using. Check `curationSupported`; older backends
+may require an upgrade. Use `project_configure_app_mcp` for authorized selection
+and presentation changes. See its returned authoring guidance for the workflow;
+do not make MCP configuration a prerequisite for ordinary app development.
+
+## Background project validation
+
+`project_validate` starts background validation by default. Retain its `jobId` and
+poll that same ID until the job completes. Admission or pending work is not a
+validation pass: require a completed, nonstale result before using its verdict.
+Pass `validationJobId` to `project_test_review` to reuse the result without
+repeating validation. Source changes require a new run; failed, interrupted or
+expired jobs do not resume execution. If the start response is lost, poll the
+recovery ID instead of starting duplicate work. Use `background:false` only for
+explicit synchronous compatibility with older runtimes. Existing validation
+budgets and publish gates still apply.

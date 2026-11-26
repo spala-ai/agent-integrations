@@ -1,7 +1,7 @@
 ---
 name: spala-step-script
-version: 1.4.18
-description: "Step Script grammar reference: resource blocks, directives, and step command forms accepted by the Spala compiler, plus what Step Script cannot express and the discovery loop. Use when writing or repairing Step Script for models, endpoints, flows, tasks, triggers, agents, or channels."
+version: 1.4.27
+description: "Step Script grammar reference: resource blocks, directives, compact and native STEP forms, syntax limits, and the whole-app loop. Use when writing or repairing Step Script for models, endpoints, flows, tasks, triggers, agents, or channels."
 ---
 
 # Spala Step Script Grammar
@@ -13,11 +13,39 @@ enumerate supported forms and always win over this document. When unsure, run
 prove publish readiness. Use `builder_preview_step_script` for publish-candidate
 validation before applying.
 
-On an opt-in guided MCP connection, preview/apply responses default to compact:
-validation, fingerprints, generated typed-plan Step Script, and write outcomes
-remain authoritative, while duplicate preflight aliases and converted-preview
-bodies are omitted. Request `responseMode: "full"` or `includePreview: true`
-only when that additional payload is needed for review.
+Preview/apply responses default to compact on every MCP profile: validation,
+blockers, repairs, fingerprints, generated typed-plan Step Script, and write
+outcomes remain authoritative, while duplicate validation aliases, candidate
+state, echoed itemsToPublish, and converted-preview bodies are omitted. Every
+preview/apply response that ran validation carries a per-resource `report`
+(`resources[]` with `kind`, `identity`, `status`, and the `blockers`
+attributed to that resource, plus `totals` and `validationSummary`); read it
+before the raw validation payload. `status` is `applied` or `published`
+(written by this call), `held_back` (dropped by partial apply), `blocked` (a
+blocker names it), `draft` (previewed only: a dry run writes nothing),
+`not_written` (a write that did not reach its save), or `unknown` (a durable
+write this call could not confirm; inspect its `operationId`). A
+`PUBLISH_REPAIR_REQUIRED` review is not a blocker: the resources it names
+stay `applied` (saved as a reviewed draft, publish skipped) or `draft` in a
+preview, with `repairs[]` naming the deterministic repairs that touched them,
+and `validationSummary` keeps that code with a `nextAction`. The one
+exception is a repaired candidate the MCP could not save as a reviewed draft
+(it did not select the submitted resources, or carried no draft receipt):
+nothing is written, the resources it names are `blocked` by that code, a
+partial apply lists it under `partialApply.unattributable`, and the
+`nextAction` says to refresh the project and preview again. Compact
+responses omit the top-level `blockingIssues` copy of
+`publishCandidateValidation.errors`; read `report` and the validation
+errors, or request `responseMode: "full"` for the copy. A resumed
+operation readback carries no `report`. A compact response that had to be cut
+sets `truncated: true` with a `truncationHint` that says which next call is
+safe: the write completed, so read the operation back and never resend the
+script; the write is unconfirmed or failed, so inspect the same operation
+with `builder_get_write_operation` first; or nothing was written (a blocked
+preview or a write blocked before its save), so preview the same script with
+`responseMode: "full"`. Request
+`includePreview: true` only when the converted resource bodies are needed for
+review.
 
 For supported CRUD, owner-scoped CRUD, status-transition, and parent-child
 endpoints, prefer the deterministic typed-plan path documented by
@@ -35,6 +63,19 @@ Inspect `redacted` before reusing authored source. A recommendation containing
 `[REDACTED]` placeholders is not directly re-applicable: repair the script and
 move credentials to environment variables. Provenance redaction is defense in
 depth and must never be treated as secret storage.
+
+## Connected application operations
+
+Use native `Connection Call` steps for operations granted by another Spala
+application. Discover the connection and stable operation IDs with
+`project_connections_list` and `project_connections_describe` first. The step
+stores connectionId, operationId, action invoke/status, executionMode sync/async,
+inputMappings, optional caller-owned invocationId for invoke, required
+invocationId for status, and assignTo. Reuse the same ID and input after a lost
+response; an unknown outcome does not authorize a fresh effect. Names never
+select a remote operation. Use builder logic-step tools for shapes compact
+syntax cannot express; do not replace the step with HTTP or Custom Code. Follow
+spala-developer's references/project-sharing.md for approval and release.
 
 ## Native vector search
 
@@ -63,11 +104,22 @@ RETURN invoice
 
 Blocks: `MODEL`, `ENDPOINT`, `FLOW`, `TASK`, `TRIGGER`, `CHANNEL`, `AGENT`.
 
+Author the whole app as ONE document: every `MODEL` block first, then the
+`ENDPOINT` blocks, then flows, tasks, triggers, channels, and agents. One
+document lets the compiler report every failing block in a single parse and
+lets apply validate the resources together, so cross-resource references
+resolve on the first round instead of across many single-resource calls.
+
 ## Directives
 
 - ENDPOINT: method and path live on the header line —
   `ENDPOINT GET|POST|PUT|PATCH|DELETE /path`. Body directives: `AUTH true` /
-  `PUBLIC`, `NAME`, `INPUT name [location] type required|optional`, `RESPONSE`.
+  `PUBLIC`, `NAME endpointName`, `INPUT name [location] type required|optional`, `RESPONSE`,
+  `RESPONSE_MODE json|http|stream`.
+  Endpoint names are single identifiers, for example `NAME SalesSupportFollowUp`
+  or `ENDPOINT POST /api/follow-up PUBLIC NAME SalesSupportFollowUp`.
+  Spaces and quoted display names are unsupported; do not write
+  `NAME Sales Support follow-up` or `NAME "Sales Support follow-up"`.
   Inputs default to required when the modifier is omitted; write `optional`
   explicitly for partial updates. CRUD shorthand:
   `OPERATION list|get|create|update|delete` paired with `MODEL table_name`.
@@ -75,6 +127,15 @@ Blocks: `MODEL`, `ENDPOINT`, `FLOW`, `TASK`, `TRIGGER`, `CHANNEL`, `AGENT`.
   `SCHEDULE {"frequency":1,"frequencyUnit":"minutes"}`, `ACTIVE`, `RUN_ASYNC`.
 - TRIGGER: `ON model_name`, `EVENTS`, `WHEN`, `ENABLED`.
 - CHANNEL / AGENT: `TYPE`, `MESSAGE`, `REQUIRED_ENV`, `ENABLED`.
+
+Use `project_get_runtime_limits` to confirm the serving runtime advertises the
+requested endpoint response mode. `json` is the default: `status` and `headers`
+inside the returned data do not set HTTP transport fields. `http` returns
+`{status, headers, contentType, body}`; `stream` returns an upstream request
+`{url, method, headers, body, timeoutMs}` after authorization and usage checks.
+The provider must be asked to stream in its request body. Ordinary External API
+Call steps buffer their response. Keep credentials in environment references,
+and follow `spala-endpoint-workflow` for limits and cancellation behavior.
 
 ## MODEL Fields
 
@@ -84,6 +145,12 @@ Blocks: `MODEL`, `ENDPOINT`, `FLOW`, `TASK`, `TRIGGER`, `CHANNEL`, `AGENT`.
   vector, storage, geography, table reference, `Enum(value1,value2)`.
 - Modifiers: required, optional, primary, primaryKey, auto, secret, invisible, hidden,
   unique, `ref=model_name`. Unknown types/modifiers throw and list valid options.
+- When regenerating a model, declared enum values may come from `enumValues`,
+  `enum`, or `options`; the formatter quotes each value to retain punctuation,
+  escaping, spaces, and order. Inspect the converted model before applying.
+- A legacy time-only field in an imported template can be modeled as `Text` with
+  an optional `String` input. This stores the supplied value; it does not add
+  HH:mm validation or a native time-only field type.
 
 A scalar field name ending in `_id` remains scalar. Names are advisory and do
 not create a relationship, parent lookup, or database foreign key. Declare an
@@ -135,6 +202,7 @@ UPDATE model_name WHERE field == value SET field=value AS variable [ALLOW_MISSIN
 DELETE model_name WHERE field == value
 FIND_ONE model_name WHERE field == value AS variable
 FIND_MANY model_name WHERE [IF_PRESENT inputs.field: ]field == value AS variable [ORDER_BY field] [LIMIT n] [OFFSET n]
+COUNT model_name [WHERE field == value] AS variable          # number of matching rows
 FIND model_name WHERE ... AS variable          # Find One
 STEP "Find or Create" AS variable SET model=model_name, where=..., create=...
 BULK_CREATE / CREATE_MANY model_name ...
@@ -144,6 +212,16 @@ Plain `FIND_ONE` and `FIND_MANY` omit invisible fields. Append
 `INCLUDE_INVISIBLE` only when internal logic intentionally needs one, such as a
 manual password verification lookup, and never return the raw secret-bearing
 record. Prefer `AUTH_LOGIN` for normal login flows.
+
+`COUNT` assigns a number, not rows: it compiles to a count aggregation plus a
+`SET` that unwraps the single result, so no records are fetched. Do not
+`FIND_MANY` and `LENGTH(...)` for a total. `variable = COUNT model_name WHERE ...`
+is accepted as the same command.
+
+```
+COUNT listings WHERE owner_id == auth.userId AND status == "active" AS active_count
+RETURN { count: vars.active_count }
+```
 
 A trailing `WHEN <condition>` on a compact data command inserts a 403
 Precondition before the step.
@@ -158,6 +236,18 @@ TRANSACTION
   CREATE bookings AS booking SET event_id=inputs.event_id, user_id=auth.userId
 END_TRANSACTION
 ```
+
+To run steps once per list item, use the loop block. The item (and the optional
+position) are ordinary variables inside the block:
+
+```
+FOR_EACH inputs.members AS member INDEX position
+  CREATE memberships AS row SET team_id=inputs.team_id, email=var.member.email, sort=var.position
+END_FOR_EACH
+```
+
+The list must be an array at run time. Blocks nest, and each closes with its
+own `END_` line.
 
 `COLUMN field` compares two columns in the same row. `field = field + amount`
 and `field = field - amount` compile to one guarded SQL update. The transaction
@@ -225,17 +315,27 @@ step type) · `STEP "Get User Context" AS ctx` · `STEP "Authorize Tenant Role"`
 `now() + 900000` or `now - 60000` is applied to epoch milliseconds before the
 result is converted to an ISO timestamp.
 
-## What Step Script CANNOT Express
+## Compact syntax limits
 
-The engine supports ~58 step types; the compact grammar covers roughly half.
-Not expressible in Step Script — author these through
-`builder_get_logic_steps` + `builder_patch_logic_steps` (full typed step JSON)
-after scaffolding:
+The engine supports more step types than the compact commands name. For native
+steps with registered inputs, generic `STEP "Type" ... SET key=value` can carry
+typed JSON, including nested branches and value chains. Use
+`builder_get_logic_steps` + `builder_patch_logic_steps` when a native structure
+cannot be represented or reviewed reliably in Step Script. Compact commands do
+not directly name:
 
-- Loops: For Each, While, Loop, Break, Continue.
+- Loops other than `FOR_EACH`: While, Loop, Break, Continue.
 - Multi-step If/Else bodies, Switch, Try/Catch, Transaction.
 - Function Call, Run Task, Run Agent.
 - Similarity Search, Geo Nearby/Within, file steps, most crypto steps.
+
+For generic native steps, put expressions in declared executable slots. The
+compiler normalizes Step Script aliases through branch/case conditions, nested
+filter groups, joined filters, child steps, and value chains; application JSON
+and Custom Code remain literal. Review the converted JSON to confirm the exact
+native step metadata and model/field references. When regenerating declared
+models, generic step joins and `accessProof.modelId` use model names that the
+compiler resolves to the freshly declared IDs, including in child steps.
 
 Do not fake unsupported behavior with Custom Code when a native engine step
 exists — use `ADDON "Step Name"` pass-through or the builder JSON tools.
@@ -248,6 +348,14 @@ step with explicit typed properties rather than SQL or Custom Code:
 ```text
 STEP "Find Many" AS rows SET modelId="orders", joins=[...], groupBy=["status"], aggregations=[{"function":"count","field":"*","alias":"count"}]
 ```
+
+For a response with fixed numeric totals (for example `count`, `open`, `closed`),
+use one compact `COUNT model_name WHERE ... AS variable` per total, or separate
+filtered count aggregations without `groupBy` and return an object containing
+each result's `[0].count`. Keep owner/tenant filters on **every**
+aggregate. This also returns zero for absent statuses. Grouped rows alone do not
+satisfy a named-object response contract. `SET` assigns a variable, not an object
+property; do not emit `SET response.count = ...`.
 
 For joins, use typed model and field references expected by the builder JSON
 shape. Supported aggregation functions are `count`, `sum`, `avg`, `min`, and
@@ -278,10 +386,16 @@ validation. Prefer `FIND_ONE`/`FIND_MANY` whenever they can express the query.
 
 - Optional query filters: a missing optional input compared with `==` becomes
   SQL `IS NULL` and returns empty rows. Declare the input `optional` (Step Script
-  auto-attaches `skipIf` on plain-input Find Many/Count filters, including nested
-  branches; value chains with transformations retain their authored behavior) or write
-  `IF_PRESENT inputs.status: status == inputs.status`. Do not use `skipIf` on
-  Update/Delete filters — omitting a condition widens mutations.
+  auto-attaches `skipIf` on plain-input compact Find Many/Count filters,
+  including nested branches; value chains with transformations retain their
+  authored behavior) or write `IF_PRESENT inputs.status: status == inputs.status`.
+  Generic native `STEP` read filters preserve their authored JSON and receive no
+  synthetic `skipIf`; include one explicitly if omission should skip that filter.
+  Do not use `skipIf` on Update/Delete filters — omitting a condition widens
+  mutations.
+- Generic native `Find or Create` lookup identity may use a deterministic
+  literal, context reference, deterministic value chain, or `String()` around a
+  deterministic reference. Nondeterministic calls remain invalid.
 - Paginated non-aggregate, non-distinct `FIND_MANY` without `ORDER_BY` defaults
   to primary-key ASC. Aggregate and distinct projections need a compatible
   explicit order when ordering matters. Concurrent writes can still shift
@@ -293,16 +407,52 @@ validation. Prefer `FIND_ONE`/`FIND_MANY` whenever they can express the query.
 - Cron strings in `SCHEDULE` are validated; invalid expressions throw.
 - Compiler errors name the supported form — copy that form exactly.
 
-## Discovery Loop
+## Whole-App Loop
 
-1. `step_script_to_json` with `applySafeRepairs=true`,
-   `includeRepairedScript=true` — read the repaired script diff.
-2. `builder_preview_step_script` — fix only the named resource/step blockers.
-3. After a clean preview, call `builder_apply_step_script` with `apply=true`,
-   `validate=true`, and `publish=true` to save and publish that reviewed
-   candidate. Use `publish=false` only when an intentional draft is required.
+1. Author the whole app as one Step Script document: all `MODEL` blocks
+   first, then endpoints and the other blocks. Do not split it into one call
+   per resource.
+2. `step_script_to_json` with `applySafeRepairs=true`,
+   `includeRepairedScript=true` — read the repaired script diff. A parse
+   error names every failing block in one message (`[block i] KIND header:
+   message` per line; `step_script_validate` returns the same list as
+   `failures[]`); fix them all before continuing.
+3. `builder_preview_step_script` once on the whole document — read `report`
+   and fix only the resources it marks `blocked`.
+4. `builder_apply_step_script` with `apply=true`, `validate=true`,
+   `publish=true`, and `partial=true`. Resources whose blockers can be
+   attributed to them are held back; everything else is saved and published
+   in that call. Read `report.resources[]` and `partialApply.heldBack[]`
+   (each with `kind`, `identity`, `codes`, `reasons`).
+5. Fix only the held-back blocks and resend only those with `upsert=true`
+   (the default) and the same flags. Repeat until `report.totals` shows
+   nothing `held_back` or `blocked`. If `partialApply.reason` is
+   `unattributable_blocker`, `all_held_back`, or `max_rounds_reached`,
+   nothing was written and `heldBack` may be empty: fix the blockers the
+   report names and resend. `repair_review_required` means the reviewed draft was
+   saved and publish was skipped (`repairReviewRequired=true`); continue with
+   `builder_continue_write_operation`.
+6. Use `publish=false` only when an intentional draft is required.
 
 Custom Code is literal JavaScript: encode `code` as a JSON string in generic
 `STEP "Custom Code" ... SET code=...`; do not rewrite JS as Step Script.
 Web Crypto (`crypto.subtle`, `crypto.randomUUID`, `crypto.getRandomValues`) is
 available in the sandbox. Use it instead of hand-written cryptography.
+
+### Named request headers
+
+Declare a header alias with `INPUT apiKey String header HEADER_NAME X-API-Key required`.
+The input is read from that HTTP header only, not query/body fallbacks. Published
+preflight includes declared header names. This does not authenticate the key:
+compare it against trusted credentials before granting access.
+
+### Bearer token from a machine caller
+
+Some callers can only send `Authorization: Bearer <token>` (SCIM provisioning from
+Okta or Entra, partner servers). Declare
+`INPUT scimToken String header BEARER_TOKEN required` on an `AUTH false` or
+`PUBLIC` endpoint. The input receives the token alone. The raw `Authorization`
+and `Cookie` headers stay hidden from steps and expressions, and a signed-in
+endpoint (`AUTH true`) rejects this declaration. The platform does not check the
+token: hash it and compare it with a stored hash before any read or write, and
+return 401 when it does not match.
