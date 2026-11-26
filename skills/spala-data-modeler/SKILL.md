@@ -1,6 +1,6 @@
 ---
 name: spala-data-modeler
-version: 1.4.18
+version: 1.4.27
 description: "Design or review customer app backend models, fields, relationships, resource semantics, product database switching, and schema contracts through Spala MCP."
 ---
 
@@ -47,6 +47,12 @@ fallback to JSON. Migrating existing JSON embeddings requires approval.
   route.
 - Avoid duplicate models that represent the same business object with slightly
   different names.
+- Before installing a feature package into an existing app, inspect
+  `addons_adaptation_schema` and preview explicit existing-table bindings or
+  missing-table creation. Do not weaken an existing access policy to make a
+  package fit. Unsupported mappings need a reviewed manual design; adapted
+  resources are detached from managed upgrades. Preview/apply saves drafts,
+  not a data migration.
 - Do not remove or rename existing fields without checking endpoint, flow, task,
   trigger, agent, channel, and frontend usage through `project_get_graph`.
 
@@ -75,6 +81,10 @@ fallback to JSON. Migrating existing JSON embeddings requires approval.
   tables, folders, config, and migrations so the app works immediately.
 - If a custom DB is connected, never drop or overwrite existing user tables
   unless the user explicitly approves it.
+- Before connecting or cloning a custom product target, verify it is separate
+  from the editor database. Same-named databases require authoritative distinct
+  PostgreSQL system identifiers; otherwise fail closed until the target is
+  configured as a clearly separate database.
 - Treat production database access as inspection and runtime data access only.
   Author schema changes in mutable staging and apply them through the explicit
   reviewed production schema-promotion or release-migration path.
@@ -98,3 +108,23 @@ fallback to JSON. Migrating existing JSON embeddings requires approval.
 Treat stale field references, broken relationship paths, duplicate model
 meaning, secret response exposure, and unscoped tenant relationships as
 blockers.
+
+## Connected applications
+
+Use typed Connection Call inputs/outputs for another application's approved
+operations. A remote ID is a scalar contract value, not a local Table Reference,
+SQL join, foreign key or cross-project transaction. Keep source authorization and
+data ownership in the source app. Do not query protected `_sharing_*` authority
+tables or request their database/signing credentials.
+
+## Background project validation
+
+`project_validate` starts background validation by default. Retain its `jobId` and
+poll that same ID until the job completes. Admission or pending work is not a
+validation pass: require a completed, nonstale result before using its verdict.
+Pass `validationJobId` to `project_test_review` to reuse the result without
+repeating validation. Source changes require a new run; failed, interrupted or
+expired jobs do not resume execution. If the start response is lost, poll the
+recovery ID instead of starting duplicate work. Use `background:false` only for
+explicit synchronous compatibility with older runtimes. Existing validation
+budgets and publish gates still apply.

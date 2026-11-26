@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_MCP_URL = 'https://mcp.spala.ai/mcp';
-const VERSION = '1.3.5';
+const VERSION = '1.3.6';
 
 async function json(relative) {
   return JSON.parse(await readFile(path.join(root, relative), 'utf8'));
@@ -90,7 +90,7 @@ const skillDirs = (await readdir(path.join(root, 'skills'), { withFileTypes: tru
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
   .sort();
-assert(skillDirs.length === 9, `Expected 9 canonical skills, found ${skillDirs.length}.`);
+assert(skillDirs.length === 10, `Expected 10 canonical skills, found ${skillDirs.length}.`);
 
 for (const skill of skillDirs) {
   const text = await readFile(path.join(root, 'skills', skill, 'SKILL.md'), 'utf8');

@@ -29,6 +29,7 @@ const SKILL_NAMES = [
   'spala-auth-security',
   'spala-backend',
   'spala-business-manager',
+  'spala-change-review',
   'spala-data-modeler',
   'spala-developer',
   'spala-endpoint-workflow',

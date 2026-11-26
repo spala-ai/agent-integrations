@@ -1,6 +1,6 @@
 ---
 name: spala-auth-security
-version: 1.4.18
+version: 1.4.27
 description: "Design, build, or review auth, password handling, ownership, tenant isolation, roles, sessions, invitations, and secret fields for customer apps built with Spala MCP."
 ---
 
@@ -61,7 +61,9 @@ Spala MCP.
   membership, role, token claim, or admin-approved context before reads or
   writes.
 - Create/update steps must set owner or tenant fields from proven auth context,
-  or be authorized by an explicit delegated policy and guard.
+  or be authorized by an explicit delegated policy and guard. A deliberately
+  public insert may use an explicitly declared `writePolicy: "public"`; this
+  does not make private reads public or relax update/delete owner guards.
 - Read/update/delete steps must scope by owner or tenant unless the endpoint is
   explicitly public and safe, or an explicit delegated policy and guard
   authorizes the broader access.
@@ -119,3 +121,28 @@ Treat any auth, ownership, tenant, access-policy, or secret-field warning as a
 must-fix item unless the product plan explicitly proves it is safe.
 The advisory `POSSIBLE_HARDCODED_SECRET` diagnostic is reviewed under the
 literal guidance above; it does not establish an auth or access-control flaw.
+
+Shared template create/import/update is a separate sharing boundary: known project
+secret values are rejected even in authored executable literals. Use environment
+references in reusable templates; this does not change private runtime-export policy.
+
+## Cross-project service identity
+
+A Connection Call authenticates an explicitly approved project/environment service
+principal. It does not forward a product-user JWT, user ID or tenant identity.
+Review source-owned schemas/scopes and the real published function or explicitly
+machine-enabled endpoint. Unsupported human-auth or RLS policies fail closed; do
+not weaken them or pass internal-call credentials to make sharing succeed. See
+`spala-developer`'s project-sharing reference for approval, revocation and transfer.
+
+## Background project validation
+
+`project_validate` starts background validation by default. Retain its `jobId` and
+poll that same ID until the job completes. Admission or pending work is not a
+validation pass: require a completed, nonstale result before using its verdict.
+Pass `validationJobId` to `project_test_review` to reuse the result without
+repeating validation. Source changes require a new run; failed, interrupted or
+expired jobs do not resume execution. If the start response is lost, poll the
+recovery ID instead of starting duplicate work. Use `background:false` only for
+explicit synchronous compatibility with older runtimes. Existing validation
+budgets and publish gates still apply.

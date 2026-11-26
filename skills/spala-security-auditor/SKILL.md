@@ -1,6 +1,6 @@
 ---
 name: spala-security-auditor
-version: 1.4.18
+version: 1.4.27
 description: "Audit and repair security issues in customer app backends built with Spala MCP, including auth, tenant scope, secrets, integrations, SQL/custom code, webhooks, destructive actions, and generated API safety."
 ---
 
@@ -143,7 +143,9 @@ to fix, otherwise keep collecting findings before reporting.
   supplied credential, rejects a missing record, and binds downstream access to
   the proven owner or tenant. The declaration alone is not authentication.
 - For every create, verify owner/tenant fields are set from trusted context, not
-  request body.
+  request body, unless the model explicitly declares a public write policy and
+  the anonymous insert is intentional. A public write policy does not relax
+  private-read authentication/owner filters or update/delete guards.
 - Flag update/delete/bulk actions that can operate without a per-record scoped
   filter.
 
@@ -174,6 +176,12 @@ to fix, otherwise keep collecting findings before reporting.
   provider contract requires it.
 - For OAuth flows, verify state/nonce/callback validation and token storage as
   secret/internal data.
+- For `http` or `stream` response modes, inspect the serving capability contract
+  and actual returned envelope or upstream request. Authorization and usage
+  checks must precede forwarding. Keep provider credentials server-side and
+  prevent caller-selected destinations from receiving those credentials; a
+  public-address egress guard alone does not establish provider authorization.
+  Check cancellation and partial output without treating them as rollback.
 
 ### Agents, Tasks, And Background Work
 
@@ -258,3 +266,25 @@ Before saying the generated backend is security-reviewed:
   repair feedback.
 - The final answer names the inspected models/endpoints/tasks/triggers/agents and
   any areas not covered by available evidence.
+
+## Cross-project service calls
+
+Audit explicit directional source approval, exact project/environment/key/grant
+bindings, typed inputs/outputs, request and response proofs, replay/conflict
+behavior, revocation and all-environment transfer cleanup. Service integration
+identity must not impersonate a human user, set tenant authority or use internal
+call secrets. Unsupported human/RLS/endpoint policies must fail closed. Private
+signing/store keys stay outside workflow, worker, snapshot and template data.
+A timeout, cancelled worker or unknown receipt does not undo external effects.
+
+## Background project validation
+
+`project_validate` starts background validation by default. Retain its `jobId` and
+poll that same ID until the job completes. Admission or pending work is not a
+validation pass: require a completed, nonstale result before using its verdict.
+Pass `validationJobId` to `project_test_review` to reuse the result without
+repeating validation. Source changes require a new run; failed, interrupted or
+expired jobs do not resume execution. If the start response is lost, poll the
+recovery ID instead of starting duplicate work. Use `background:false` only for
+explicit synchronous compatibility with older runtimes. Existing validation
+budgets and publish gates still apply.

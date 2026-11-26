@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.6
+
+- Sync canonical skills 1.4.27: builder failure details (failing step and reason),
+  the 50 ms expression limit, `project_run_unsaved`, current etags after writes and
+  publish, and a "Which tool for which job" guide.
+- Bundle the `spala-change-review` skill, which the other skills already refer to.
+
 ## 1.3.5
 
 - Prepare the Claude plugin for the Anthropic directory: listing icon, privacy

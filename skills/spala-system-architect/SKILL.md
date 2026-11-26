@@ -1,6 +1,6 @@
 ---
 name: spala-system-architect
-version: 1.4.18
+version: 1.4.27
 description: "Design backend architecture and resource contracts for customer apps built through Spala MCP: models, endpoints, auth, ownership, resource semantics, addons, and technical build plans."
 ---
 
@@ -30,13 +30,35 @@ Use this skill only to plan a backend for an app being built with Spala MCP.
    - addons and environment requirements
 5. Produce a concise technical plan that can be handed to `$spala-developer`.
 
+## Cross-project application boundary
+
+For another Spala app, inspect `project_connections_list`, then the selected
+connection manifest and operation description. Plan a native Connection Call
+with exact stable IDs and declared mappings. Source owner approval is explicit
+and environment-specific; the service identity does not delegate a human user.
+Keep source authorization and schemas in the source app. Do not assume shared
+SQL, joins, foreign keys, cross-project transactions or reciprocal grants.
+Follow the developer project-sharing reference for setup and release.
+
 ## Rules
 
 - Prefer native Spala models, endpoints, functions/flows, tasks, triggers, agents, channels, and addons.
+- Discover reusable feature packages with `addons_list`/`addons_get` before
+  planning duplicate CRUD, membership or job endpoints. Review access rules and
+  behavior, not just names. For an existing app, inspect adaptation schema and
+  propose explicit table/field bindings or missing-table creation; adaptation
+  requires a reviewed preview and produces detached resources without managed
+  upgrades. Record reuse, adaptation or the reason a matching package was skipped.
 - Treat email/password auth as a managed Spala capability when possible: plan a user/auth model and protected business endpoints, not hand-written password/JWT logic.
 - Plan auth password fields as invisible storage-only fields. The field may be named `password_hash`, `password_digest`, `credential_digest`, or another configured name. It is not product data, must not appear in public response schemas, and must only receive `Hash Password` output or managed `AUTH_SIGNUP` output.
 - Plan login as username/email lookup plus `Verify Password`; never as a database filter comparing the configured auth password field with submitted plaintext.
 - Treat Custom Code and direct SQL as exceptions. Use them only when native steps cannot represent the behavior.
+- For long provider calls or streaming APIs, read `project_get_runtime_limits`
+  and plan against the serving runtime's effective limits and response modes.
+  Missing capability data means unknown support. Do not infer limits from a
+  commercial plan name or tenant-editable environment. Specify authentication,
+  usage checks, provider streaming configuration and partial-output handling;
+  an ordinary External API Call buffers its response.
 - Make auth, ownership, tenant isolation, resource semantics, and access policy explicit.
 - Plan project-model relationships as explicit `Table Reference` contracts and
   derive identifier types from the current model schema. Do not assume UUIDs
@@ -61,6 +83,10 @@ Use this skill only to plan a backend for an app being built with Spala MCP.
   policies. Vercel is HTTP-focused and does not supply a persistent scheduler,
   background worker or Socket.IO service; Netlify requires a separate adapter.
   Destination secrets remain outside Spala MCP.
+  The dashboard's authorized configured ZIP download can separately include saved
+  project values in `.env`, applying the selected environment over Global defaults.
+  Sharing signing/store authority is provisioned separately at the destination.
+  This is not part of the secretless MCP handoff or ongoing secret synchronization.
 - Supported agent webhooks require persistent Node and destination-supplied
   secrets from the generated environment contract. Valid webhook signatures
   authenticate senders, not product users. Schedule, database-change and socket
@@ -83,3 +109,13 @@ Return:
 - Addon/env requirements
 - Acceptance checks
 - Open questions only when they block a correct backend contract
+
+## Plan an application MCP when requested
+
+Spala can generate application tools from published endpoints and let an
+authorized builder curate exposure, business names and descriptions. Plan a small
+set of meaningful actions; combined operations should be normal endpoint/flow
+logic with explicit outcomes and retry semantics. The implementing agent checks
+`project_get_app_mcp.curationSupported`, then uses `project_configure_app_mcp`.
+Keep application-user authorization separate from builder authority. New exports
+retain this configuration; metadata alone cannot supply business guarantees.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spala Change Review"
+  short_description: "Review backend candidates before apply or publish"
+  default_prompt: "Use $spala-change-review to inspect this generated backend candidate and report concrete findings with evidence."

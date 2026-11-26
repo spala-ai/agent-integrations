@@ -1,7 +1,7 @@
 ---
 name: spala-developer
-version: 1.4.18
-description: "Build, validate, publish, review, or hand off a customer app backend for external deployment through Spala MCP from a local CLI or IDE agent."
+version: 1.4.27
+description: "Build, validate, publish, review, customize application MCP, or hand off a customer app backend for external deployment through Spala MCP from a local CLI or IDE agent."
 ---
 
 # Spala Developer
@@ -10,6 +10,20 @@ Use this skill when the local CLI or IDE agent should use Spala as the backend
 platform through MCP. Spala is the system of record for backend schema,
 auth, validation, publish, and runtime review. Do not bypass MCP by editing
 project files directly.
+
+MCP runtime handoff artifacts remain secretless. An authorized user can instead
+download a configured runtime ZIP in Settings, containing saved project values
+in `.env` for the selected environment with Global fallbacks. Sharing signing
+and protected-store authority remains destination-only. Check its
+`deployment-configuration.json` for missing required names. Later hosted secret
+changes do not update that downloaded configuration; never print its values.
+
+## Cross-project operations
+
+When the task calls another Spala application, use the native Connection Call
+workflow in [references/project-sharing.md](references/project-sharing.md).
+Discover stable connection/operation IDs and source-approved schemas before
+authoring; never substitute a local function or generic HTTP call.
 
 ## Native vector search
 
@@ -52,8 +66,9 @@ onboarding and tool-map calls remain optional compatibility guidance.
 The default/full MCP URL retains every tool. An opt-in `profile=guided` URL
 advertises a smaller normal build, publish, validation, test, and runtime-data
 surface. Use guided for ordinary backend work; reconnect to the same URL
-without `profile=guided` only when addon lifecycle, hosted AI, frontend hosting,
+without `profile=guided` only when addon upgrades/removal, hosted AI, frontend hosting,
 raw builder CRUD, or deployment handoff is actually required.
+Guided includes addon discovery, installation, and reviewed adaptation to existing tables.
 
 When work moves to another phase, call `spala_start` with that phase and use
 only its focused skill route. Keep a reviewed bundled copy as the trusted
@@ -100,10 +115,27 @@ needed instead of probing random tools or relearning the Step Script surface.
   `expectedBodyContains` unless `allowStatusOnlySuccess=true` explicitly marks
   an intentionally status-only probe. Exact 401/403 authorization outcomes
   pass on status; an unexpected status or any server error fails.
-- Use requirements tools (`addons_search`, `addons_get`, `addons_install`,
+- Use requirements tools (`addons_list`, `addons_get`, `addons_install`,
   `project_get_env_requirements`,
   `project_get_resource_semantics_requirements`) before integrations,
   secrets, ownership, tenant rules, or resource semantics.
+- Before generating routine application features, search for reusable addons as
+  well as integrations. Inspect the existing schema first. Reuse a matching
+  package only when its access rules and behavior match the request.
+  In guided mode, use `addons_list` with a query and `addons_get`; the full
+  profile also offers `addons_search` for planner-assisted matching.
+  Record whether each matching package was reused, adapted, or skipped and why.
+  Native feature packages already provide endpoints; do not regenerate them or
+  invent ADDON actions when the manifest supplies no steps.
+- For existing tables, inspect `addons_adaptation_schema`, explicitly map each
+  source table/field or choose creation, then call `addons_adaptation_preview`.
+  Before `addons_adapt`, use
+  `spala-change-review` to inspect exact bindings, access semantics and existing
+  data preservation; review detached-resource lifecycle implications.
+  Review the exact bindings and receipt before `addons_adapt`. Adaptation saves
+  drafts; validate, publish, and exercise them separately. Never silently broaden
+  table access or overwrite existing rows. Adapted addons are marked detached and
+  cannot receive managed upgrades; later changes belong to the project.
 - Install only exact reviewed addon IDs before using their Step Script actions.
   Addon lifecycle tools enforce the connected user's `install_addon`,
   `configure_addon`, and `uninstall_addon` permissions. Use
@@ -123,6 +155,11 @@ needed instead of probing random tools or relearning the Step Script surface.
   workflow and catalog asset. Review any declared colour-theme contract,
   activate only after validation, and verify the cloned frontend points at the
   destination project's backend. This is bounded static hosting, not SSR.
+- Some approved templates bundle a static frontend inside the server-owned
+  template directory and expose an optional install choice in the template
+  apply flow. Review the declared bundle indication and use that flow to stage
+  and activate the packaged assets; it does not allow arbitrary filesystem
+  paths or remote URL imports, and it does not provide SSR or server functions.
 - Treat `project_reset` as destructive and use it only after an explicit user
   request to reset the project.
 - Treat `ai_build`, `ai_build_start`, `ai_build_status`, and `ai_*` as
@@ -218,17 +255,27 @@ Use this loop when the local CLI agent is generating the backend.
    - `project_get_builder_context.schema.models` and
      `contract.relationshipSafety` before any database read, write, filter,
      join, or cross-model value flow
-4. Write a complete Step Script candidate for the changed resources.
+4. Write one complete Step Script document for the changed resources. For a
+   new app, author the whole app in one document: all `MODEL` blocks first,
+   then endpoints and the other blocks.
 5. Convert and normalize without saving by calling `step_script_to_json` with
    `applySafeRepairs=true` and `includeRepairedScript=true`.
-6. Preview the full candidate before any write by calling
-   `builder_preview_step_script` with the repaired script and `upsert=true`.
-7. If preview returns blockers, read `blockingIssues` and `repairFeedback`,
-   return a complete corrected Step Script for the affected resource, and
-   preview again before applying.
-8. After preview is valid, save and publish the same reviewed candidate with
+6. Preview the full candidate once before any write by calling
+   `builder_preview_step_script` with the repaired script and `upsert=true`;
+   read `report.resources[]`.
+7. If preview returns blockers, read `report`, `blockingIssues`, and
+   `repairFeedback`, correct only the blocked blocks, and preview again
+   before applying.
+8. Before applying, use `spala-change-review` on the actual previewed candidate;
+   make only authorized narrow fixes and preview again. After preview is valid,
+   save and publish the same reviewed candidate with
    `builder_apply_step_script` using `apply=true`, `validate=true`,
-   `publish=true`, and `upsert=true`.
+   `publish=true`, `upsert=true`, and `partial=true`: resources whose
+   blockers can be attributed to them are held back while the rest is saved
+   and published. Read `report` and `partialApply.heldBack`, fix only those
+   blocks, and resend only them with `upsert=true` until `report.totals` shows
+   nothing `held_back` or `blocked`; an empty `heldBack` next to a
+   `partialApply.reason` means nothing was written.
 9. Verify with `project_validate` and `project_test_review`. Use
    `project_publish` only for an already-saved UI/raw draft or an intentionally
    draft-only Step Script write, and pass the exact `resourceIds` returned by
@@ -241,7 +288,8 @@ typed operation plan. Use exact model and field names from builder context,
 preview with `builder_preview_operation_plan`, and apply the identical plan
 with `builder_apply_operation_plan` plus the returned `reviewReceipt`. Review
 its generated Step Script and
-compiler diagnostics. If the compiler returns `UNSUPPORTED_INTENT` or
+compiler diagnostics with `spala-change-review` before apply. If the compiler
+returns `UNSUPPORTED_INTENT` or
 `UNSUPPORTED_OPERATION`, use the normal Step Script loop; do not force an
 approximate plan.
 
@@ -251,8 +299,8 @@ Do not rely on a memorized Step Script surface. Discover what the connected
 Spala server supports each time.
 
 - Use `spala_start.mandatoryInspections` and the MCP client's advertised tool
-  list to choose callable tools. Guided builder context is schema-first and
-  intentionally omits the full tool catalog; request
+  list to choose callable tools. Builder context defaults to a schema-first
+  compact response that omits the full tool catalog; request
   `project_get_builder_context({ responseMode: "full" })` only when its complete
   policy, API-surface, or tool-family metadata is needed.
 - Use `project_get_builder_context.schema` for current model names, field
@@ -277,6 +325,35 @@ Spala server supports each time.
   `project_get_builder_context.contract`, follow the live contract over this
   static skill text.
 
+## Provider HTTP and streaming contracts
+
+Before building a long provider call or changing response delivery, inspect
+`project_get_runtime_limits` and the serving builder context. Use advertised
+`endpointResponseModes`; absent capability data means unknown deployment
+support. Follow `spala-endpoint-workflow` for `RESPONSE_MODE http|stream`,
+authorization before forwarding, progressive reads and cancellation. Generated
+HTTP/stream SDK methods return raw `Response` objects, so handle non-success
+statuses and incomplete output explicitly.
+
+Limits are numeric deployment policy. Hosted tenant environment settings cannot
+raise them, and a commercial plan label is not runtime evidence. After a
+placement or operator policy change, read the serving contract again. Task, client and external
+hosting deadlines remain separate from the provider connection policy.
+
+For hosted images or startup scripts blocked by CSP, inspect the actual response
+header and browser violation before changing storage permissions. A public
+Storage URL can still be blocked by the hosting page. Verify both the canonical
+app path and its custom domain; a newer skill or local hosting fix does not prove
+either route has been deployed. A source candidate supports upload-root
+`spala-hosting.json` with `imageOrigins` (at most 16 exact HTTPS origins) for
+images. A newer source candidate adds `scriptOrigins`, `frameOrigins`,
+`connectOrigins`, `styleOrigins` and `fontOrigins` with the same rule: at most 16
+exact `https://host[:port]` origins per list, no wildcards, paths, keywords or
+other schemes. One invalid entry or unknown key makes the server ignore the whole
+file. Confirm serving support on the canonical path and the custom domain before
+relying on any list; an older server ignores a file that holds the newer keys,
+including its `imageOrigins`. Uploaded meta CSP can still block a resource.
+
 ## Deploy Anywhere Handoff
 
 Use this only after the intended resource versions are published.
@@ -298,6 +375,15 @@ Validated flat addon `credentialBindings` maps preserve runtime environment-vari
 names as nonsecret references. Configure their actual values at the destination;
 do not replace binding names with credentials. Malformed binding values are
 omitted from exported config and remain subject to secret collection.
+
+For supported runtime versions, the generated `runtime-http-policy.json` carries
+numeric deployment policy. The destination owner can override it in the
+runtime-root `.env` or process environment using the generated contract; process
+values win. Trusted export configuration selects defaults, separate from tenant
+application settings. Hosted operator values are not automatically copied into
+an export. A zero stream duration or byte limit means no cumulative cap only
+where the serving contract confirms it; idle and external-host limits still
+apply. Buffered call limits remain positive.
 
 An export failure with `UNSUPPORTED_RELEASE_CAPABILITIES` (HTTP 422) identifies
 unsupported resources and steps. Use the returned IDs and capability reasons to
@@ -446,3 +532,53 @@ A backend change is done only when:
 - publish passed for the selected surface;
 - `project_test_review` passed or remaining findings are explicitly reported
   as product decisions.
+
+Shared template create/import/update is a separate sharing boundary: known project
+secret values are rejected even in authored executable literals. Use environment
+references in reusable templates; this does not change private runtime-export policy.
+
+## Design application tools for agents
+
+For requests to enable an app's MCP, improve generated tools, or expose business
+actions to agents, use the advertised Builder controls:
+
+1. Call `project_get_app_mcp({includeSchemas:true})`. Inspect the published
+   catalogue, `curationSupported`, selected endpoints and existing overrides.
+   Builder credentials configure the app; app users/bots connect separately.
+2. Read the relevant endpoint/flow behavior. Choose useful business actions and
+   write descriptions explaining inputs, prerequisites, effects, results and
+   retry behavior. Never invent idempotency, rollback or preview guarantees.
+3. With user authorization and ManageSettings, call `project_configure_app_mcp`.
+   `includedEndpointIds` replaces the exposure list: `[]` exposes nothing,
+   `null` restores automatic mode, omission preserves it. Exclusions still win.
+   Explicit selection keeps future published endpoints hidden until selected.
+4. `toolOverrides` replaces presentation overrides: entries contain `endpointId`
+   and optional `name`/`description`; `[]` resets them. Preserve existing entries
+   when changing only one. Names start with a letter, use letters/digits/underscore
+   and have at most 47 characters; the runtime appends a stable identity suffix.
+   Descriptions have at most 4000 characters. Schemas and permissions stay intact.
+5. Read back with `project_get_app_mcp`; use the actual returned tool names.
+   Clients must refresh `tools/list`. Test business outcomes and denied actions
+   with real application credentials, including partial/unknown failure outcomes.
+
+If a useful action needs multiple steps, author an ordinary endpoint calling a
+flow, preview/review/publish normally, then select it for App MCP. Presentation
+metadata does not compose or implement workflows. Curation saves take effect
+immediately without publishing executable drafts. A capability refusal requires
+a backend upgrade; do not bypass it with raw configuration writes.
+
+New exports retain the configuration and published endpoint/flow logic; serving
+does not depend on hosted Builder MCP. Rebuild exports after changes and retain
+the destination's canonical URL, product-auth tables and provider dependencies.
+
+## Background project validation
+
+`project_validate` starts background validation by default. Retain its `jobId` and
+poll that same ID until the job completes. Admission or pending work is not a
+validation pass: require a completed, nonstale result before using its verdict.
+Pass `validationJobId` to `project_test_review` to reuse the result without
+repeating validation. Source changes require a new run; failed, interrupted or
+expired jobs do not resume execution. If the start response is lost, poll the
+recovery ID instead of starting duplicate work. Use `background:false` only for
+explicit synchronous compatibility with older runtimes. Existing validation
+budgets and publish gates still apply.

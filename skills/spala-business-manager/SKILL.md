@@ -1,6 +1,6 @@
 ---
 name: spala-business-manager
-version: 1.4.18
+version: 1.4.27
 description: "Define business scope, workflows, acceptance criteria, and product summaries for customer apps built with Spala before or during backend generation."
 ---
 
@@ -46,3 +46,12 @@ Return:
 - Out-of-scope items
 - Acceptance criteria
 - Risks and assumptions
+
+## When agents are application users
+
+Include agent-facing business actions in scope when requested. Spala supports
+automatically generated application MCP tools plus builder curation of selection,
+names and descriptions. Define the desired outcomes, necessary permissions,
+confirmation boundaries and what the agent should report after partial failure.
+Hand off implementation to the developer; that agent must check serving
+`project_get_app_mcp` support. Do not configure or enable tools from this role.
