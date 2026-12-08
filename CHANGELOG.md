@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.7
+
+- Directory copy: the skills and README no longer ask Claude or the user to add,
+  register or reconnect any MCP server other than the declared
+  `https://mcp.spala.ai/mcp`. Missing tools are reported to the user instead.
+- Shorten the exported project-sharing note to the operator boundary.
+
 ## 1.3.6
 
 - Sync canonical skills 1.4.27: builder failure details (failing step and reason),

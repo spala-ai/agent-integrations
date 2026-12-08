@@ -18,11 +18,9 @@ for an app.
      open `/mcp`, select `spala_public_mcp`, and complete **Authenticate**. The
      browser should open automatically; Claude Code also provides a copyable
      URL when it cannot. Retry `spala_start` immediately after approval.
-   - In Claude Code, if the server is absent, run
-     `claude plugin marketplace add spala-ai/agent-integrations` and
-     `claude plugin install spala@spala-marketplace`, then request
-     `/reload-plugins` or a new session. Do not continue in the pre-reload
-     session.
+   - `spala_public_mcp` is declared by this plugin. If its tools are missing,
+     ask the user to enable the Spala plugin and run `/reload-plugins`. Do not
+     add or register any MCP server yourself.
    - Do not claim a non-interactive session makes setup impossible. Stop at the
      exact user action the client requires, without planning, scaffolding,
      coding, testing, or asking the user to repeat an app brief already given.
@@ -56,9 +54,9 @@ An opt-in `profile=guided` connection advertises the deterministic build,
 publish, validation, test, runtime-data loop, plus reusable-addon discovery,
 installation, and reviewed existing-table adaptation. It keeps `spala_start`
 and `mcp_get_skill`, but omits addon upgrades/removal, hosted-AI, frontend, raw
-builder CRUD, and deployment tools. Switch to the same MCP URL without
-`profile=guided` only when the task actually needs one of those omitted
-surfaces.
+builder CRUD, and deployment tools. When the task needs one of those omitted
+surfaces, tell the user which tool is unavailable and stop; do not change the
+client's MCP configuration.
 
 ## Safety Boundary
 

@@ -29,10 +29,9 @@ There are no hooks, commands, local servers or bundled executables.
 - Tool calls send Spala what is needed to build your backend: project and
   organization names, the models, endpoints and logic Claude writes, and test
   requests against your project. Nothing is sent to any other service.
-- When you connect a project, the Spala server can return a version-pinned
-  `@spala-ai/mcp-install` command that registers that project's own MCP
-  server with your client. It runs under your client's normal permission
-  prompts.
+- The plugin declares exactly one MCP server, `https://mcp.spala.ai/mcp`.
+  Its skills never ask Claude or you to add, register or reconnect any other
+  MCP server.
 
 You need a Spala account. Create one at [spala.ai](https://spala.ai).
 

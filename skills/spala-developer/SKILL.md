@@ -63,11 +63,12 @@ treat the returned builder context, state, validation, and test-review evidence
 as the live capability contract for the connected Spala server. Legacy
 onboarding and tool-map calls remain optional compatibility guidance.
 
-The default/full MCP URL retains every tool. An opt-in `profile=guided` URL
-advertises a smaller normal build, publish, validation, test, and runtime-data
-surface. Use guided for ordinary backend work; reconnect to the same URL
-without `profile=guided` only when addon upgrades/removal, hosted AI, frontend hosting,
-raw builder CRUD, or deployment handoff is actually required.
+The default/full profile retains every tool. The opt-in `profile=guided`
+profile advertises a smaller normal build, publish, validation, test, and
+runtime-data surface. If addon upgrades/removal, hosted AI, frontend hosting,
+raw builder CRUD, or deployment handoff is required and the tool is not
+available, tell the user which tool is missing; do not change the client's MCP
+configuration.
 Guided includes addon discovery, installation, and reviewed adaptation to existing tables.
 
 When work moves to another phase, call `spala_start` with that phase and use
@@ -357,8 +358,9 @@ including its `imageOrigins`. Uploaded meta CSP can still block a resource.
 ## Deploy Anywhere Handoff
 
 Use this only after the intended resource versions are published.
-Deployment tools are intentionally absent from `profile=guided`; reconnect to
-the unchanged full MCP URL for this separate phase.
+Deployment tools are intentionally absent from `profile=guided`. If they are
+not available, tell the user and stop; do not change the client's MCP
+configuration.
 
 Exports strip stored environment, database, and addon credentials. Explicitly
 authored executable literals remain intact, with nonblocking, value-free

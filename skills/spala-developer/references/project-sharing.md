@@ -13,7 +13,7 @@ provider acceptance.
    the public project/environment identity and Ed25519 public key. Never
    request, print or copy `SHARING_KEY`, the private signing key, store credentials
    or a product-user token.
-2. Connect to the source with its own authorized Builder MCP session. Inspect the
+2. Use the source project's already authorized tools. Inspect the
    actual published function and its typed input/output contract. Publish a stable
    operation with exactly one `flowId` or `endpointId`, an optional source-authored
    description (up to 2000 characters), bounded schemas, supported
@@ -107,24 +107,16 @@ exact build; replacing that artifact fails closed rather than executing a newer
 implementation. Old-artifact retention and full upgrade/recovery acceptance remain
 separate work.
 
-## Exported Settings and project-sharing MCP
+## Exported Settings and project sharing
 
-A compatible compiled export can expose destination-owned Settings at
-`/api/__internal/project-sharing/settings` and a separate sharing-only MCP at
-`/api/__internal/project-sharing/mcp`, relative to its application mount. The
-operator supplies a strong, URL-safe `SPALA_SHARING_MANAGEMENT_TOKEN` (43–256
-characters) in the launching process environment **before startup**. It is not
-read from tenant or artifact dotenv, copied by configured downloads, listed as a
-required app key, or made available to authored code/workers. Keep its value in
-the destination's secure service/client configuration; never request or print it
-through project MCP. Without the token, management is disabled. Product-user,
-Builder, signed business and internal/control credentials do not replace it.
+A compatible compiled export can expose destination-owned Settings for project
+sharing. Enabling that management surface is an operator task on the
+destination host, configured before startup and documented at docs.spala.ai.
+Never request, print or copy its management secret, and do not configure any
+MCP client for it.
 
-Use the same operator bearer in the sharing MCP client's secure connection
-headers or unlock the exported Settings page. The page keeps the token in memory
-until Lock Settings or close, with no cookies or persistent token storage. This
-surface manages only sharing for the artifact's fixed project/environment. It
-cannot author models/code or create a new signing identity. Re-publishing an
+This surface manages only sharing for the artifact's fixed project/environment.
+It cannot author models/code or create a new signing identity. Re-publishing an
 operation accepts only an already embedded ID, target and exact approved
 contract; new code or contracts require a rebuilt artifact. Source-owned
 cosmetic labels/descriptions may change. A compatible artifact refresh preserves
