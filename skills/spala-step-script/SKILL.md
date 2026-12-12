@@ -1,6 +1,6 @@
 ---
 name: spala-step-script
-version: 1.4.27
+version: 1.4.28
 description: "Step Script grammar reference: resource blocks, directives, compact and native STEP forms, syntax limits, and the whole-app loop. Use when writing or repairing Step Script for models, endpoints, flows, tasks, triggers, agents, or channels."
 ---
 
@@ -104,6 +104,38 @@ RETURN invoice
 
 Blocks: `MODEL`, `ENDPOINT`, `FLOW`, `TASK`, `TRIGGER`, `CHANNEL`, `AGENT`.
 
+## Functions: FLOW and CALL
+
+A `FLOW` block is the reusable function of a project. Declare its inputs with
+`INPUT` lines and end with `RETURN`. Call it from any endpoint, task or other
+flow with the compact `CALL` command:
+
+```text
+FLOW "Require Workspace Member"
+INPUT workspaceId String required
+INPUT userId String required
+FIND_ONE members WHERE workspace_id == inputs.workspaceId AND user_id == inputs.userId AS member
+GUARD member EXISTS ELSE THROW 403 "Not a member of this workspace."
+RETURN member
+---
+ENDPOINT GET /api/workspaces/:workspaceId/reports
+AUTH true
+CALL "Require Workspace Member" WITH {"workspaceId":"inputs.workspaceId","userId":"auth.userId"} AS member
+FIND_MANY reports WHERE workspace_id == inputs.workspaceId AS reports
+RETURN reports
+```
+
+Form: `CALL "Flow name" [WITH {"flowInput":"expression"}] [AS variable]`.
+
+`WITH` takes one JSON object that maps each flow input to an expression. `AS`
+stores the flow's return value. Both parts are optional. The long form is
+`STEP "Function Call" AS member SET calledFlowId="Require Workspace Member", inputMappings={...}`;
+both compile to the same step.
+
+Put logic used by more than one resource (access guards, audit rows, webhook
+delivery, signing) in a flow. Do not repeat the same steps in many endpoints
+and do not generate them with an external script.
+
 Author the whole app as ONE document: every `MODEL` block first, then the
 `ENDPOINT` blocks, then flows, tasks, triggers, channels, and agents. One
 document lets the compiler report every failing block in a single parse and
@@ -206,6 +238,7 @@ COUNT model_name [WHERE field == value] AS variable          # number of matchin
 FIND model_name WHERE ... AS variable          # Find One
 STEP "Find or Create" AS variable SET model=model_name, where=..., create=...
 BULK_CREATE / CREATE_MANY model_name ...
+CALL "Flow name" [WITH {"flowInput":"expression"}] [AS variable]          # call a FLOW (reusable function)
 ```
 
 Plain `FIND_ONE` and `FIND_MANY` omit invisible fields. Append
@@ -326,7 +359,7 @@ not directly name:
 
 - Loops other than `FOR_EACH`: While, Loop, Break, Continue.
 - Multi-step If/Else bodies, Switch, Try/Catch, Transaction.
-- Function Call, Run Task, Run Agent.
+- Run Task, Run Agent. (Function Call has the compact `CALL` command, above.)
 - Similarity Search, Geo Nearby/Within, file steps, most crypto steps.
 
 For generic native steps, put expressions in declared executable slots. The
