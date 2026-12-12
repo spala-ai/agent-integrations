@@ -1,6 +1,6 @@
 ---
 name: spala-change-review
-version: 1.4.27
+version: 1.4.28
 description: "Review a generated or changed Spala customer app backend candidate before apply or publish. Select relevant capability checks from actual resources and report evidence, counterexamples, and narrow fixes."
 ---
 

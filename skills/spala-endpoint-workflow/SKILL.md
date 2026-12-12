@@ -1,6 +1,6 @@
 ---
 name: spala-endpoint-workflow
-version: 1.4.27
+version: 1.4.28
 description: "Design, build, repair, validate, and publish customer app endpoints, flows, tasks, triggers, agents, channels, and runtime API behavior through Spala MCP."
 ---
 

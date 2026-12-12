@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.8
+
+- Sync canonical skills 1.4.28: Step Script has a compact `CALL "Flow name" WITH {...} AS result`
+  command, and the Step Script skill explains that a `FLOW` block is a reusable function for
+  logic shared by several endpoints.
+
 ## 1.3.7
 
 - Directory copy: the skills and README no longer ask Claude or the user to add,

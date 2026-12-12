@@ -1,6 +1,6 @@
 ---
 name: spala-developer
-version: 1.4.27
+version: 1.4.28
 description: "Build, validate, publish, review, customize application MCP, or hand off a customer app backend for external deployment through Spala MCP from a local CLI or IDE agent."
 ---
 
@@ -341,19 +341,14 @@ raise them, and a commercial plan label is not runtime evidence. After a
 placement or operator policy change, read the serving contract again. Task, client and external
 hosting deadlines remain separate from the provider connection policy.
 
-For hosted images or startup scripts blocked by CSP, inspect the actual response
-header and browser violation before changing storage permissions. A public
-Storage URL can still be blocked by the hosting page. Verify both the canonical
-app path and its custom domain; a newer skill or local hosting fix does not prove
-either route has been deployed. A source candidate supports upload-root
-`spala-hosting.json` with `imageOrigins` (at most 16 exact HTTPS origins) for
-images. A newer source candidate adds `scriptOrigins`, `frameOrigins`,
-`connectOrigins`, `styleOrigins` and `fontOrigins` with the same rule: at most 16
-exact `https://host[:port]` origins per list, no wildcards, paths, keywords or
-other schemes. One invalid entry or unknown key makes the server ignore the whole
-file. Confirm serving support on the canonical path and the custom domain before
-relying on any list; an older server ignores a file that holds the newer keys,
-including its `imageOrigins`. Uploaded meta CSP can still block a resource.
+Hosted application pages carry no platform limit on outside scripts, styles,
+fonts, images, frames or API calls: the response policy is only
+`frame-ancestors 'none'; base-uri 'self'`. Sign-in widgets, payment scripts and
+other integrations need no platform setting, and `spala-hosting.json` is not
+read. If a resource is still blocked, inspect the actual response header on the
+canonical app path and the custom domain: an older server may still send the
+earlier allow-list, and a meta CSP inside the uploaded HTML can block a resource
+by itself. Hosted pages cannot be framed by other sites.
 
 ## Deploy Anywhere Handoff
 

@@ -1,6 +1,6 @@
 ---
 name: spala-backend
-version: 1.4.27
+version: 1.4.28
 description: "Route customer app backend work through the connected Spala project MCP. Use when a user wants Spala to build, change, secure, audit, release, or customize the application MCP of a customer app backend."
 ---
 
