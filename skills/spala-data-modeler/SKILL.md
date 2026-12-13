@@ -1,6 +1,6 @@
 ---
 name: spala-data-modeler
-version: 1.4.28
+version: 1.4.29
 description: "Design or review customer app backend models, fields, relationships, resource semantics, product database switching, and schema contracts through Spala MCP."
 ---
 

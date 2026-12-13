@@ -1,6 +1,6 @@
 ---
 name: spala-step-script
-version: 1.4.28
+version: 1.4.29
 description: "Step Script grammar reference: resource blocks, directives, compact and native STEP forms, syntax limits, and the whole-app loop. Use when writing or repairing Step Script for models, endpoints, flows, tasks, triggers, agents, or channels."
 ---
 
@@ -131,6 +131,21 @@ Form: `CALL "Flow name" [WITH {"flowInput":"expression"}] [AS variable]`.
 stores the flow's return value. Both parts are optional. The long form is
 `STEP "Function Call" AS member SET calledFlowId="Require Workspace Member", inputMappings={...}`;
 both compile to the same step.
+
+A flow input missing from `WITH` receives its declared default, otherwise
+`null`. The call returns the value of the flow's `RETURN`.
+
+`executionMode` is an optional property of the step: `"sync"` (the default)
+waits for the flow, and an error in the flow fails the calling step.
+`"async"` starts the flow and continues at once: no value is assigned to the
+`AS` variable, and an error in the flow is logged and never reaches the
+caller. The step itself fails with 429 only when too much background work is
+already in flight. A database function accepts `"sync"` only. `CALL` has no
+mode word, so write the long form for an async call:
+
+```text
+STEP "Function Call" SET calledFlowId="Record Audit", inputMappings={"action":"'orders.summary'","userId":"auth.userId"}, executionMode="async"
+```
 
 Put logic used by more than one resource (access guards, audit rows, webhook
 delivery, signing) in a flow. Do not repeat the same steps in many endpoints
@@ -347,6 +362,42 @@ step type) · `STEP "Get User Context" AS ctx` · `STEP "Authorize Tenant Role"`
 `now` and `now()` both mean the current timestamp. Arithmetic in forms such as
 `now() + 900000` or `now - 60000` is applied to epoch milliseconds before the
 result is converted to an ISO timestamp.
+
+## Step and filter catalogue
+
+`project_get_builder_context({ responseMode: "full" })` returns the catalogue
+generated from the engine's registries at `contract.candidateGrammar.content`:
+every native step with its line form and its `required:` and `optional:`
+inputs, the `WHERE` operators, and every value filter with its arguments. Read
+it once instead of probing step names. Set any listed input with
+`STEP "Type" AS variable SET input=value`.
+
+A value filter transforms a value and stores the result in a variable:
+
+```text
+FIND_MANY orders AS orders
+FILTER orders WITH array:filter(predicate=item.status == "paid") AS paid
+FILTER paid WITH array:map(value=item.total) AS totals
+FILTER totals WITH array:reduce(value=acc + item, initialValue=0) AS revenue
+RETURN { revenue: vars.revenue, paid: vars.paid.length }
+```
+
+Form: `FILTER source WITH filter:type(arg=value, ...) AS variable`. A bare
+source name means `vars.name`. Seven array filters evaluate one argument once
+per element and bind names inside that argument only; the catalogue shows them
+in brackets after the argument:
+
+- `array:map(value)`: `item`, `index`
+- `array:filter`, `array:find`, `array:findIndex`, `array:some`,
+  `array:every` (`predicate`): `item`, `index`
+- `array:reduce(value, initialValue)`: `acc`, `item`, `index` inside `value`
+
+`item` is the element, `index` its zero-based position, `acc` the running
+result that starts at `initialValue`. `vars`, `inputs` and `auth` stay
+readable inside the argument.
+
+Installed addon steps are not in this catalogue: `addons_get` returns their
+inputs, result variable and output contract as `stepContracts`.
 
 ## Compact syntax limits
 

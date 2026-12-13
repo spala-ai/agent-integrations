@@ -1,6 +1,6 @@
 ---
 name: spala-developer
-version: 1.4.28
+version: 1.4.29
 description: "Build, validate, publish, review, customize application MCP, or hand off a customer app backend for external deployment through Spala MCP from a local CLI or IDE agent."
 ---
 
@@ -137,11 +137,16 @@ needed instead of probing random tools or relearning the Step Script surface.
   table access or overwrite existing rows. Adapted addons are marked detached and
   cannot receive managed upgrades; later changes belong to the project.
 - Install only exact reviewed addon IDs before using their Step Script actions.
+  After install, `addons_get` returns `stepContracts`: each step's inputs,
+  result variable, and output contract. Author `ADDON` steps from it.
   Addon lifecycle tools enforce the connected user's `install_addon`,
   `configure_addon`, and `uninstall_addon` permissions. Use
   `addons_add_components`, `addons_remove_components`, `addons_upgrade`, and
   `addons_uninstall` for explicit lifecycle changes; destructive operations
   require confirmation and uninstall preserves data by default.
+  `addons_upgrade` keeps component types removed with
+  `addons_remove_components` removed; use `addons_add_components` to bring one
+  back.
 - Use surgical repair tools (`builder_get_logic_steps`,
   `builder_patch_logic_steps`) only when validation names a specific
   resource/step group.

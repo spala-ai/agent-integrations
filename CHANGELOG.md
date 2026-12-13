@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.9
+
+- Sync canonical skills 1.4.29: the Step Script skill points to the step and filter catalogue
+  (optional inputs and the `item`, `index`, `acc` names inside array filters) and documents
+  sync and async flow calls; the developer skill covers addon step inputs and outputs and
+  states that an addon upgrade keeps removed component types removed.
+
 ## 1.3.8
 
 - Sync canonical skills 1.4.28: Step Script has a compact `CALL "Flow name" WITH {...} AS result`
