@@ -3,84 +3,84 @@
   "source": {
     "type": "git",
     "path": "mcp/skills",
-    "revision": "21c5900e88fb896dc2d813b9ae7a0cacae663edf",
-    "treeSha256": "43a61f586f787086a3272fe72f3121b0e9232dd8886215a96dd4728c42c823cd"
+    "revision": "0fd321493ab13ee445f3b847ded1255693a7d5d4",
+    "treeSha256": "698171c7904d129bad1a07d85f3ce9d0c18b99a095437148dff382e423bd8133"
   },
-  "distributionVersion": "1.3.9",
+  "distributionVersion": "1.3.10",
   "skills": {
     "spala-auth-security": {
-      "version": "1.4.29",
-      "sha256": "8c900932ec415bb167dd1ae6450b0edb8aa9bf5234506423c9f635add0d6af97",
+      "version": "1.4.30",
+      "sha256": "dfbf3051fe09221f23966e094dca493ad52af77f655348a3cd3d14d8685f7c62",
       "files": {
-        "SKILL.md": "8c900932ec415bb167dd1ae6450b0edb8aa9bf5234506423c9f635add0d6af97"
+        "SKILL.md": "dfbf3051fe09221f23966e094dca493ad52af77f655348a3cd3d14d8685f7c62"
       }
     },
     "spala-backend": {
-      "version": "1.4.29",
-      "sha256": "05977e531ea51eab44e0b65655d551b9024b001003d12882711bd88f013ab3f7",
+      "version": "1.4.30",
+      "sha256": "695a5515c14a9046b0b65edec861bc69ee93c4144be6a848006f2f53a5c428b9",
       "files": {
-        "SKILL.md": "05977e531ea51eab44e0b65655d551b9024b001003d12882711bd88f013ab3f7"
+        "SKILL.md": "695a5515c14a9046b0b65edec861bc69ee93c4144be6a848006f2f53a5c428b9"
       }
     },
     "spala-business-manager": {
-      "version": "1.4.29",
-      "sha256": "3da19c38c1c49e65be3843666c0f90f8a08f68953105c1d14bed1cf31ec5474c",
+      "version": "1.4.30",
+      "sha256": "83afec5f33ae8e12ebef1d4b779942fde6760b77263d1ff4d5c4db86c8c842ff",
       "files": {
         "agents/openai.yaml": "0fc74cfd5cca0b3f0be9ae3edd409a472feac2d9f2199a6b12b048340f6ba6a1",
-        "SKILL.md": "3da19c38c1c49e65be3843666c0f90f8a08f68953105c1d14bed1cf31ec5474c"
+        "SKILL.md": "83afec5f33ae8e12ebef1d4b779942fde6760b77263d1ff4d5c4db86c8c842ff"
       }
     },
     "spala-change-review": {
-      "version": "1.4.29",
-      "sha256": "761992b02742249653e081bb40b222fb7b980362b9b415373bed5f1d07a1a966",
+      "version": "1.4.30",
+      "sha256": "8f9261a6f8a9bd5c4e50b81af9ec83943842838e3f7a1753308855c73564e6b0",
       "files": {
         "agents/openai.yaml": "973837f683a648938571d12a59e32f782999d27a9d82ce09b8d7f59f00c24e4a",
-        "SKILL.md": "761992b02742249653e081bb40b222fb7b980362b9b415373bed5f1d07a1a966"
+        "SKILL.md": "8f9261a6f8a9bd5c4e50b81af9ec83943842838e3f7a1753308855c73564e6b0"
       }
     },
     "spala-data-modeler": {
-      "version": "1.4.29",
-      "sha256": "50e0c9397a4da64ccc4ede19cb15b7f2a4bb83a9d0df35076f269ceb3ed3407f",
+      "version": "1.4.30",
+      "sha256": "c59205605300fd5eb4804a434c7130176ae7fa7e8a4712a07f41d10e4b680a87",
       "files": {
-        "SKILL.md": "50e0c9397a4da64ccc4ede19cb15b7f2a4bb83a9d0df35076f269ceb3ed3407f"
+        "SKILL.md": "c59205605300fd5eb4804a434c7130176ae7fa7e8a4712a07f41d10e4b680a87"
       }
     },
     "spala-developer": {
-      "version": "1.4.29",
-      "sha256": "91a4268e7ecfb43ef8f8d3921a13dbf888bff189bfe91a8b8ed1cfc94215c8d7",
+      "version": "1.4.30",
+      "sha256": "057967925d22f4c6853d0de6af886935d5540fd755776be9fa01ab1eafe4b315",
       "files": {
         "agents/openai.yaml": "3a74fd2594f7f2d5424eab0007ac8537225bc7079bc93b5c8efba4bb9de7fa2f",
         "references/project-sharing.md": "cc6ad98fd326ebc9a601f5ae6d3804d55076a782d20896068583bc80a44e8c04",
-        "SKILL.md": "91a4268e7ecfb43ef8f8d3921a13dbf888bff189bfe91a8b8ed1cfc94215c8d7"
+        "SKILL.md": "057967925d22f4c6853d0de6af886935d5540fd755776be9fa01ab1eafe4b315"
       }
     },
     "spala-endpoint-workflow": {
-      "version": "1.4.29",
-      "sha256": "3257ca72482e7088eb1f2425b8999341c8b3e7b63e4d17fc6da249388cdbfe03",
+      "version": "1.4.30",
+      "sha256": "2cbb3bd0ee48513bf5e22577a9936ed43e170d9b95d3e06ca8e5091e4c1a58d9",
       "files": {
-        "SKILL.md": "3257ca72482e7088eb1f2425b8999341c8b3e7b63e4d17fc6da249388cdbfe03"
+        "SKILL.md": "2cbb3bd0ee48513bf5e22577a9936ed43e170d9b95d3e06ca8e5091e4c1a58d9"
       }
     },
     "spala-security-auditor": {
-      "version": "1.4.29",
-      "sha256": "4ac11813bd93aa64d2fa0fcca871cc4e8bcc3d67ff7b28d9f0efb2eed55cbfb3",
+      "version": "1.4.30",
+      "sha256": "922bc6370225f1a813ef1ae4e7addb307fcfd2691a42390de3ad66725afb54a7",
       "files": {
-        "SKILL.md": "4ac11813bd93aa64d2fa0fcca871cc4e8bcc3d67ff7b28d9f0efb2eed55cbfb3"
+        "SKILL.md": "922bc6370225f1a813ef1ae4e7addb307fcfd2691a42390de3ad66725afb54a7"
       }
     },
     "spala-step-script": {
-      "version": "1.4.29",
-      "sha256": "4c5ec947939811ed65e70aea0028012b7c7138bd8032ec59b5b84a244ad2367e",
+      "version": "1.4.30",
+      "sha256": "6fe0781969752f9409c11ae676e07fcd38322865cac8c6e9a77b4572b579b93a",
       "files": {
-        "SKILL.md": "4c5ec947939811ed65e70aea0028012b7c7138bd8032ec59b5b84a244ad2367e"
+        "SKILL.md": "6fe0781969752f9409c11ae676e07fcd38322865cac8c6e9a77b4572b579b93a"
       }
     },
     "spala-system-architect": {
-      "version": "1.4.29",
-      "sha256": "b085f5aad54becba758ce381b980a4ac50dd130691319b2a5ce64c4697124e83",
+      "version": "1.4.30",
+      "sha256": "d69d9a25d9a4522ea1a16e1e6a2c3750dc9a34dffbfb0aa756e805ce02d85eaf",
       "files": {
         "agents/openai.yaml": "65781c583e8510e3845f5ec7ae4c8bcbfe740be08862f996f48f3879d0345413",
-        "SKILL.md": "b085f5aad54becba758ce381b980a4ac50dd130691319b2a5ce64c4697124e83"
+        "SKILL.md": "d69d9a25d9a4522ea1a16e1e6a2c3750dc9a34dffbfb0aa756e805ce02d85eaf"
       }
     }
   }

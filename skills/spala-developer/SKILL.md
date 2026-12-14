@@ -1,6 +1,6 @@
 ---
 name: spala-developer
-version: 1.4.29
+version: 1.4.30
 description: "Build, validate, publish, review, customize application MCP, or hand off a customer app backend for external deployment through Spala MCP from a local CLI or IDE agent."
 ---
 

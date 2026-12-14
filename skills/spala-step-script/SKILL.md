@@ -1,6 +1,6 @@
 ---
 name: spala-step-script
-version: 1.4.29
+version: 1.4.30
 description: "Step Script grammar reference: resource blocks, directives, compact and native STEP forms, syntax limits, and the whole-app loop. Use when writing or repairing Step Script for models, endpoints, flows, tasks, triggers, agents, or channels."
 ---
 
@@ -254,6 +254,11 @@ FIND model_name WHERE ... AS variable          # Find One
 STEP "Find or Create" AS variable SET model=model_name, where=..., create=...
 BULK_CREATE / CREATE_MANY model_name ...
 CALL "Flow name" [WITH {"flowInput":"expression"}] [AS variable]          # call a FLOW (reusable function)
+START CALL "Flow name" [WITH {"flowInput":"expression"}] AS handle          # run in parallel
+AWAIT handle [, handle2] [AS results]          # collect started calls
+WAIT 4s          # pause (max 10 s per step, 25 s per run)
+REPEAT_UNTIL var.status.state == "done" EVERY 4s MAX 5 [AS attempt] ... END_REPEAT_UNTIL
+IDEMPOTENCY_KEY [HEADER Idempotency-Key] [TTL 24h]          # endpoint header line
 ```
 
 Plain `FIND_ONE` and `FIND_MANY` omit invisible fields. Append
@@ -296,6 +301,54 @@ END_FOR_EACH
 
 The list must be an array at run time. Blocks nest, and each closes with its
 own `END_` line.
+
+To check an external service again until it is ready, use the polling block
+instead of Custom Code waits. It runs the block, checks the condition, waits
+`EVERY`, and stops with REPEAT_UNTIL_EXHAUSTED (HTTP 504) after `MAX` attempts
+(1 to 20). `WAIT` pauses on its own. One wait is capped at 10 s and all waits in a
+run at 25 s by default:
+
+```
+REPEAT_UNTIL var.status.state == "done" EVERY 4s MAX 5 AS attempt
+  HTTP GET "https://api.example.com/jobs/{var.jobId}" AS status
+END_REPEAT_UNTIL
+WAIT 500ms
+```
+
+To run independent flows at the same time, start them and collect them. Each
+started flow gets its own copy of its inputs, so it cannot change this
+resource's variables. At most 8 run at once, not inside `TRANSACTION`, and
+publishing rejects a `START` that no `AWAIT` collects. `AWAIT` waits for all of
+them, then fails with the first error:
+
+```
+START CALL "Check license" WITH {"key":"inputs.key"} AS license
+START CALL "Fetch price" WITH {"sku":"inputs.sku"} AS price
+AWAIT license, price AS results
+```
+
+Work that takes longer than a request (minutes or hours, or waiting for a
+person or a webhook) must not be held open with waits. Save a job record,
+answer at once, finish in the background, and let the client read the record:
+
+```
+ENDPOINT POST /api/reports
+CREATE report_jobs AS job SET owner_id=auth.userId, status="queued"
+STEP "Function Call" SET calledFlowId="Build report", executionMode="async", inputMappings={"jobId":"vars.job.id"}
+RETURN { "jobId": vars.job.id, "status": "queued" }
+```
+
+The background flow updates `report_jobs` (`running`, `done` with the result, or
+`failed` with the error), and `GET /api/reports/:id` reads it for the owner. Use
+a webhook trigger to finish the job when an outside service calls back.
+
+Concurrency: prefer one guarded atomic `UPDATE` (above). When logic needs the
+current row first, lock it inside a transaction so a concurrent request waits:
+`FIND_ONE accounts WHERE id == inputs.id AS account FOR_UPDATE`. A lock outside
+`TRANSACTION` is rejected. Publishing warns when an update is computed from an
+unlocked read of the same table. For retried or double-submitted writes, add
+`IDEMPOTENCY_KEY` under the `ENDPOINT` line: a repeated `Idempotency-Key` header
+gets the stored successful response (hosted runtimes; exports refuse it for now).
 
 `COLUMN field` compares two columns in the same row. `field = field + amount`
 and `field = field - amount` compile to one guarded SQL update. The transaction
@@ -411,7 +464,8 @@ not directly name:
 - Loops other than `FOR_EACH`: While, Loop, Break, Continue.
 - Multi-step If/Else bodies, Switch, Try/Catch, Transaction.
 - Run Task, Run Agent. (Function Call has the compact `CALL` command, above.)
-- Similarity Search, Geo Nearby/Within, file steps, most crypto steps.
+- Similarity Search, Geo Nearby/Within, file steps, crypto steps (Sign with raw
+  Ed25519 keys, Encrypt/Decrypt with aes-256-gcm, Verify TOTP: use generic `STEP`).
 
 For generic native steps, put expressions in declared executable slots. The
 compiler normalizes Step Script aliases through branch/case conditions, nested
