@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.10
+
+- Sync canonical skills 1.4.30: the Step Script skill documents `WAIT`, the
+  `REPEAT_UNTIL ... EVERY ... MAX` polling block, parallel flow calls with
+  `START CALL` and `AWAIT`, endpoint `IDEMPOTENCY_KEY`, `FOR_UPDATE` row locks
+  inside transactions and the background job pattern for long work; crypto steps
+  (Sign with raw Ed25519 keys, aes-256-gcm Encrypt/Decrypt, Verify TOTP) are
+  listed as generic `STEP` blocks; the developer skill states that an addon
+  upgrade keeps removed component types removed.
+
 ## 1.3.9
 
 - Sync canonical skills 1.4.29: the Step Script skill points to the step and filter catalogue
